@@ -1,0 +1,8 @@
+tqdm
+numpy
+torch
+jupyter
+notebook
+ipykernel
+matplotlib
+torchvision
