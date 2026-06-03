@@ -144,7 +144,7 @@ def train_model(model: nn.Module,
                 use_amp: bool = False,
                 use_early_stopping: bool = False,
                 checkpoint_frequency: int = 10,
-                model_save_dict: str = "Models",
+                model_save_dir: str = "Models",
                 adversarial: bool = False,
                 attack_fn: Optional[Callable] = None):
     """Trains the given model over the given data set"""
@@ -152,14 +152,16 @@ def train_model(model: nn.Module,
         raise AttributeError(f"Please pass an attack function when doing adversarial training")
     
     if adversarial:
+        # Turn off amp for adversarial training
         use_amp = False
-        # model_save_dict = os.path.join(model_save_dict, "Adversarial")
-    
-    os.makedirs(model_save_dict, exist_ok=True)
-    checkpoint_path = os.path.join(model_save_dict, "checkpoint.pth")
-    early_stopping_path = os.path.join(model_save_dict, "early_stopping.pth")
+
+    # Directory and path setup
+    os.makedirs(model_save_dir, exist_ok=True)
+    checkpoint_path = os.path.join(model_save_dir, "checkpoint.pth")
+    early_stopping_path = os.path.join(model_save_dir, "early_stopping.pth")
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
+    # AMP and scaler setup
     use_amp = use_amp and device.type == "cuda"
     scaler = torch.amp.GradScaler() if use_amp else None
     early_stop = EarlyStopping(path=early_stopping_path) if use_early_stopping else None
@@ -213,7 +215,7 @@ def train_model(model: nn.Module,
                     model.load_state_dict(torch.load(early_stop.path, map_location=device))
                     break
 
-            if epoch != 0 and epoch % checkpoint_frequency == 0:
+            if epoch % checkpoint_frequency == 0:
                 checkpoint(model, optimizer, scheduler, scaler, epoch, checkpoint_path)
 
             history["train_loss"].append(train_loss)
